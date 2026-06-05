@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard ISEG - Coordinación de Bienestar Social</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .file-input-label:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .file-name {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .stats-info {
+            color: #666;
+            font-size: 13px;
+            margin: 0 10px;
+        }
+        
+        .refresh-btn {
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            background: #218838;
+        }
+        
+        .refresh-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .filters-section {
+            padding: 20px 30px;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .filter-group label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        
+        .kpi-section {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .kpi-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+        }
+        
+        .kpi-card.success {
+            border-left-color: #28a745;
+        }
+        
+        .kpi-card.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .kpi-card.danger {
+            border-left-color: #dc3545;
+        }
+        
+        .kpi-label {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .kpi-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .kpi-subtitle {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+        
+        .charts-section {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .table-section {
+            padding: 30px;
+        }
+        
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #666;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 13px;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .badge.active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .error-message {
+            padding: 15px;
+            background: #f8d7da;
+            color: #721c24;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        .success-message {
+            padding: 15px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-section, .kpi-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .upload-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard ISEG</h1>
+            <p>Coordinación de Bienestar Social - Monitoreo de Colaboradores</p>
+        </div>
+        
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+                <label for="fileInput" class="file-input-label">📁 Cargar archivo Excel</label>
+            </div>
+            <span class="file-name" id="fileName">Ningún archivo cargado</span>
+            <button class="refresh-btn" id="processBtn" disabled>Procesar datos</button>
+            <span class="stats-info" id="statsInfo"></span>
+        </div>
+        
+        <div class="error-message" id="errorMsg"></div>
+        <div class="success-message" id="successMsg"></div>
+        <div class="loading" id="loading"><div class="spinner"></div></div>
+        
+        <div class="filters-section" id="filtersSection" style="display: none;">
+            <div class="filter-group">
+                <label>Filtrar por Zona:</label>
+                <select id="zoneFilter">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Filtrar por Sede:</label>
+                <select id="sedeFilter">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <button class="refresh-btn" id="applyFiltersBtn">Aplicar filtros</button>
+        </div>
+        
+        <div class="kpi-section" id="kpiSection" style="display: none;"></div>
+        <div class="charts-section" id="chartsSection" style="display: none;"></div>
+        <div class="table-section" id="tableSection" style="display: none;"></div>
+    </div>
+
+    <script>
+        let originalData = [];
+        let filteredData = [];
+        let charts = {};
+
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const processBtn = document.getElementById('processBtn');
+        const errorMsg = document.getElementById('errorMsg');
+        const successMsg = document.getElementById('successMsg');
+        const loading = document.getElementById('loading');
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                fileName.textContent = `Archivo: ${file.name}`;
+                processBtn.disabled = false;
+            }
+        });
+
+        processBtn.addEventListener('click', function() {
+            const file = fileInput.files[0];
+            if (!file) {
+                showError('Por favor selecciona un archivo');
+                return;
+            }
+
+            loading.style.display = 'block';
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    originalData = XLSX.utils.sheet_to_json(firstSheet);
+                    
+                    if (originalData.length === 0) {
+                        showError('El archivo no contiene datos válidos');
+                        loading.style.display = 'none';
+                        return;
+                    }
+
+                    filteredData = JSON.parse(JSON.stringify(originalData));
+                    
+                    document.getElementById('filtersSection').style.display = 'flex';
+                    document.getElementById('kpiSection').style.display = 'grid';
+                    document.getElementById('chartsSection').style.display = 'grid';
+                    document.getElementById('tableSection').style.display = 'block';
+                    
+                    populateFilters();
+                    generateDashboard();
+                    
+                    showSuccess(`✅ Datos cargados correctamente. Total de registros: ${originalData.length}`);
+                } catch (error) {
+                    showError(`Error al procesar el archivo: ${error.message}`);
+                } finally {
+                    loading.style.display = 'none';
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        });
+
+        document.getElementById('applyFiltersBtn').addEventListener('click', function() {
+            applyFilters();
+        });
+
+        function populateFilters() {
+            const zones = [...new Set(originalData.map(d => d.ZONA).filter(z => z))];
+            const sedes = [...new Set(originalData.map(d => d['SEDE FIRMA']).filter(s => s))];
+            
+            const zoneFilter = document.getElementById('zoneFilter');
+            const sedeFilter = document.getElementById('sedeFilter');
+            
+            zones.forEach(zone => {
+                const option = document.createElement('option');
+                option.value = zone;
+                option.textContent = zone;
+                zoneFilter.appendChild(option);
+            });
+            
+            sedes.forEach(sede => {
+                const option = document.createElement('option');
+                option.value = sede;
+                option.textContent = sede;
+                sedeFilter.appendChild(option);
+            });
+        }
+
+        function applyFilters() {
+            const zone = document.getElementById('zoneFilter').value;
+            const sede = document.getElementById('sedeFilter').value;
+            
+            filteredData = originalData.filter(d => {
+                if (zone && d.ZONA !== zone) return false;
+                if (sede && d['SEDE FIRMA'] !== sede) return false;
+                return true;
+            });
+            
+            generateDashboard();
+            showSuccess(`Filtros aplicados. Registros mostrados: ${filteredData.length}`);
+        }
+
+        function generateDashboard() {
+            const stats = calculateStats(filteredData);
+            renderKPIs(stats);
+            renderCharts(stats);
+            renderTable(stats);
+        }
+
+        function calculateStats(data) {
+            const total = data.length;
+            const activos = data.filter(d => d.ESTADO === 'ACTIVO').length;
+            const cesados = data.filter(d => d.ESTADO === 'CESADO').length;
+            
+            const rotationRate = ((cesados / (total || 1)) * 100).toFixed(2);
+            const avgAge = (data.reduce((sum, d) => sum + (parseInt(d.EDAD) || 0), 0) / (total || 1)).toFixed(1);
+            
+            const mujeres = data.filter(d => d.SEXO === 'FEMENINO').length;
+            const porcentajeMujeres = ((mujeres / (total || 1)) * 100).toFixed(1);
+            
+            const byZone = {};
+            const byUnit = {};
+            const byStatus = {};
+            
+            data.forEach(d => {
+                byZone[d.ZONA] = (byZone[d.ZONA] || 0) + 1;
+                byUnit[d.UNIDAD] = (byUnit[d.UNIDAD] || 0) + 1;
+                byStatus[d.ESTADO] = (byStatus[d.ESTADO] || 0) + 1;
+            });
+            
+            const topUnits = Object.entries(byUnit)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+            
+            return {
+                total,
+                activos,
+                cesados,
+                rotationRate,
+                avgAge,
+                porcentajeMujeres,
+                byZone,
+                byUnit,
+                byStatus,
+                topUnits
+            };
+        }
+
+        function renderKPIs(stats) {
+            const kpiSection = document.getElementById('kpiSection');
+            kpiSection.innerHTML = `
+                <div class="kpi-card success">
+                    <div class="kpi-label">Colaboradores activos</div>
+                    <div class="kpi-value">${stats.activos}</div>
+                    <div class="kpi-subtitle">${((stats.activos/stats.total)*100).toFixed(1)}% del total</div>
+                </div>
+                
+                <div class="kpi-card danger">
+                    <div class="kpi-label">Colaboradores cesados</div>
+                    <div class="kpi-value">${stats.cesados}</div>
+                    <div class="kpi-subtitle">${stats.rotationRate}% tasa de rotación</div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-label">Total de colaboradores</div>
+                    <div class="kpi-value">${stats.total}</div>
+                    <div class="kpi-subtitle">Registros procesados</div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-label">Edad promedio</div>
+                    <div class="kpi-value">${stats.avgAge}</div>
+                    <div class="kpi-subtitle">años</div>
+                </div>
+                
+                <div class="kpi-card">
+                    <div class="kpi-label">Proporción de mujeres</div>
+                    <div class="kpi-value">${stats.porcentajeMujeres}%</div>
+                    <div class="kpi-subtitle">${stats.total - Math.round((parseInt(stats.porcentajeMujeres)*stats.total)/100)} hombres</div>
+                </div>
+                
+                <div class="kpi-card warning">
+                    <div class="kpi-label">Tasa de rotación</div>
+                    <div class="kpi-value">${stats.rotationRate}%</div>
+                    <div class="kpi-subtitle">Últimos registros</div>
+                </div>
+            `;
+        }
+
+        function renderCharts(stats) {
+            const chartsSection = document.getElementById('chartsSection');
+            chartsSection.innerHTML = '';
+            
+            // Gráfico de estado
+            const statusContainer = document.createElement('div');
+            statusContainer.className = 'chart-container';
+            statusContainer.innerHTML = `
+                <div class="chart-title">Estado de colaboradores</div>
+                <div class="chart-wrapper">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            `;
+            chartsSection.appendChild(statusContainer);
+            
+            // Gráfico de zonas
+            const zoneContainer = document.createElement('div');
+            zoneContainer.className = 'chart-container';
+            zoneContainer.innerHTML = `
+                <div class="chart-title">Distribución por zona</div>
+                <div class="chart-wrapper">
+                    <canvas id="zoneChart"></canvas>
+                </div>
+            `;
+            chartsSection.appendChild(zoneContainer);
+            
+            // Gráfico de género
+            const genderContainer = document.createElement('div');
+            genderContainer.className = 'chart-container';
+            genderContainer.innerHTML = `
+                <div class="chart-title">Proporción por género</div>
+                <div class="chart-wrapper">
+                    <canvas id="genderChart"></canvas>
+                </div>
+            `;
+            chartsSection.appendChild(genderContainer);
+            
+            // Gráfico de unidades top
+            const unitsContainer = document.createElement('div');
+            unitsContainer.className = 'chart-container';
+            unitsContainer.innerHTML = `
+                <div class="chart-title">Top 8 unidades por colaboradores</div>
+                <div class="chart-wrapper" style="height: 400px;">
+                    <canvas id="unitsChart"></canvas>
+                </div>
+            `;
+            chartsSection.appendChild(unitsContainer);
+            
+            setTimeout(() => {
+                createStatusChart(stats);
+                createZoneChart(stats);
+                createGenderChart(stats);
+                createUnitsChart(stats);
+            }, 100);
+        }
+
+        function createStatusChart(stats) {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            if (charts.status) charts.status.destroy();
+            charts.status = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Activos', 'Cesados'],
+                    datasets: [{
+                        data: [stats.activos, stats.cesados],
+                        backgroundColor: ['#28a745', '#dc3545'],
+                        borderColor: ['#fff', '#fff'],
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function createZoneChart(stats) {
+            const ctx = document.getElementById('zoneChart').getContext('2d');
+            const zones = Object.keys(stats.byZone);
+            const values = Object.values(stats.byZone);
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe', '#43e97b', '#fa709a', '#fee140'];
+            
+            if (charts.zone) charts.zone.destroy();
+            charts.zone = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: zones,
+                    datasets: [{
+                        label: 'Colaboradores',
+                        data: values,
+                        backgroundColor: colors.slice(0, zones.length),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    }
+                }
+            });
+        }
+
+        function createGenderChart(stats) {
+            const ctx = document.getElementById('genderChart').getContext('2d');
+            const mujeres = Math.round((parseInt(stats.porcentajeMujeres) * stats.total) / 100);
+            const hombres = stats.total - mujeres;
+            
+            if (charts.gender) charts.gender.destroy();
+            charts.gender = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Mujeres', 'Hombres'],
+                    datasets: [{
+                        data: [mujeres, hombres],
+                        backgroundColor: ['#f093fb', '#4facfe'],
+                        borderColor: ['#fff', '#fff'],
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function createUnitsChart(stats) {
+            const ctx = document.getElementById('unitsChart').getContext('2d');
+            const units = stats.topUnits.map(u => u[0].substring(0, 20)).reverse();
+            const values = stats.topUnits.map(u => u[1]).reverse();
+            
+            if (charts.units) charts.units.destroy();
+            charts.units = new Chart(ctx, {
+                type: 'barH',
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: units,
+                    datasets: [{
+                        label: 'Colaboradores',
+                        data: values,
+                        backgroundColor: '#667eea',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderTable(stats) {
+            const tableSection = document.getElementById('tableSection');
+            tableSection.innerHTML = '<div class="table-title">Análisis por unidad</div>';
+            
+            const topUnitsArray = stats.topUnits.slice(0, 15);
+            let html = '<div class="table-wrapper"><table><thead><tr><th>Unidad</th><th>Colaboradores</th><th>% del total</th></tr></thead><tbody>';
+            
+            topUnitsArray.forEach(([unit, count]) => {
+                const percentage = ((count / stats.total) * 100).toFixed(1);
+                html += `<tr><td>${unit}</td><td>${count}</td><td>${percentage}%</td></tr>`;
+            });
+            
+            html += '</tbody></table></div>';
+            tableSection.innerHTML += html;
+        }
+
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+            setTimeout(() => {
+                errorMsg.style.display = 'none';
+            }, 5000);
+        }
+
+        function showSuccess(message) {
+            successMsg.textContent = message;
+            successMsg.style.display = 'block';
+            setTimeout(() => {
+                successMsg.style.display = 'none';
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
